@@ -1,0 +1,43 @@
+{% extends 'base.html' %}
+{% block title %}评测 {{ entry.id[:8] }} · 提示词工作台{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('runs_view') }}">← 评测记录</a>
+<div class="page-heading actions-heading">
+    <div><h1>评测 <span class="code-heading">{{ entry.id[:8] }}</span></h1><p><a class="code-text" href="{{ url_for('version_view', version=entry.version) }}">{{ entry.version }}</a> · {{ run_status(entry) }}</p></div>
+    <div class="actions">
+        <a class="button" href="{{ url_for('report_download', run_id=entry.id) }}">下载 JSON</a>
+        {% if entry.scored %}
+            {% if report.release.migration and entry.version == report.release.migration.baseline_version %}
+            <a class="button primary" href="{{ url_for('version_view', version=report.release.migration.candidate_version) }}">查看迁移候选</a>
+            {% else %}<a class="button primary" href="{{ url_for('compare_view', candidate=entry.id) }}">进入门禁对比</a>{% endif %}
+        {% elif can('review') %}
+        <a class="button primary" href="{{ url_for('review_view', run_id=entry.id) }}">{{ '进入裁决' if entry.reviews | length == 2 else '打开盲评表' }}</a>
+        {% endif %}
+    </div>
+</div>
+<div class="stats">
+    {% for key, label in metrics.items() %}
+    <div class="panel stat">
+        <span>{{ label }}</span><strong>{{ report.metrics[key] | metric_value(key) if key in report.metrics else '—' }}</strong>
+        {% if key == 'accuracy' and 'accuracy_sample_count' in report.metrics %}<span class="hint">{{ report.metrics.accuracy_sample_count }} 条自动校验样本</span>{% endif %}
+    </div>
+    {% endfor %}
+</div>
+<section class="panel" aria-labelledby="samples-heading">
+    <div class="section-heading"><h2 id="samples-heading">样本结果</h2><span>{{ report.metrics.sample_count }} 条</span></div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th scope="col">样本</th><th scope="col">{{ task.input_label }}</th><th scope="col">准确性</th><th scope="col">格式</th></tr></thead>
+            <tbody>
+            {% for row in report.rows %}
+            <tr>
+                <th scope="row" class="code-text">{{ row.id }}{% if row.critical %} <span class="pill pending">关键</span>{% endif %}</th>
+                <td>{{ row.get('input', row.get('ticket')) or '（空输入）' }}</td>
+                <td>{% if row.correct is none %}人工评分{% else %}{{ '正确' if row.correct else '错误' }}{% endif %}</td><td>{{ '合规' if row.format_ok else '不合规' }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

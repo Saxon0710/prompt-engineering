@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}独立盲评 · 提示词工作台{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>独立盲评</h1><p>按任务查看待评分的评测包。</p></div>
+<nav class="task-context" aria-label="选择评审任务">{% for choice in task_choices %}<a href="{{ url_for('review_queue_view', task=choice.id) }}" {% if choice.id == task.id %}aria-current="page"{% endif %}>{{ choice.name }}</a>{% endfor %}</nav>
+<section class="panel" aria-label="待评分评测包">
+    {% if entries %}<div class="table-wrap"><table><thead><tr><th scope="col">评测包</th><th scope="col">评分阶段</th></tr></thead><tbody>
+        {% for entry in entries %}<tr><th scope="row"><a href="{{ url_for('review_view', run_id=entry.id) }}">{{ entry.id[:8] }}</a></th><td>{{ ['待首次评分', '待第二次评分', '待第三人裁决'][entry.revision] }}</td></tr>{% endfor %}
+    </tbody></table></div>{% include 'page_nav.html' %}
+    {% else %}<p class="empty">当前任务暂无待评分评测包。</p>{% endif %}
+</section>
+{% endblock %}

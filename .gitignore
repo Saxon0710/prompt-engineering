@@ -1,0 +1,7 @@
+/.venv/
+/.idea/
+/.local/
+/runs/
+/prod.lock
+/prod-*/
+__pycache__/

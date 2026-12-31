@@ -1,0 +1,157 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONIOENCODING: utf-8
+
+jobs:
+  python:
+    name: Python ${{ matrix.python }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ['3.10', '3.13']
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip check
+      - name: Run the offline demo
+        run: python main.py demo --out runs/ci-demo
+      - name: Run the Python tests
+        run: python -m unittest discover -s tests -v
+
+  contracts:
+    name: AIP contract and TLA+ model
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Download and verify the validation tools
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/bufbuild/buf/releases/download/v1.61.0/buf-Linux-x86_64 -o buf
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/googleapis/api-linter/releases/download/v2.4.1/api-linter-2.4.1-linux-amd64.tar.gz -o api-linter.tar.gz
+          curl --fail --silent --show-error --location --retry 3 \
+            https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar -o tla2tools.jar
+          sha256sum --check <<'CHECKSUMS'
+          d82849eca790bacb5b8885a027f31bbfbfdf72b2d93bc82bda8cb2ca20e4faca  buf
+          adf6b94b01bf1d82723feb2790109b69fc74af65f9be334e418dcc9b9d9ddd03  api-linter.tar.gz
+          649f217632db06cd5ae2f6e4fc82a0ea0872e6471f7b6b59fe19a3e02db5abdf  tla2tools.jar
+          CHECKSUMS
+          chmod +x buf
+          tar -xzf api-linter.tar.gz api-linter
+      - name: Build and lint the Proto contract
+        working-directory: api
+        run: |
+          "$RUNNER_TEMP/buf" format -d --exit-code
+          "$RUNNER_TEMP/buf" build --as-file-descriptor-set -o "$RUNNER_TEMP/prompt-api.bin"
+          "$RUNNER_TEMP/api-linter" --descriptor-set-in "$RUNNER_TEMP/prompt-api.bin" \
+            --skip-compilation --ignore-comment-disables --set-exit-status \
+            promptengineering/v1/prompt_engineering.proto
+      - name: Check the release model and its negative control
+        working-directory: formal
+        run: |
+          tlc() { java -Xmx512m -cp "$RUNNER_TEMP/tla2tools.jar" tlc2.TLC -workers 1 -noGenerateSpecTE "$@"; }
+          tlc -metadir "$RUNNER_TEMP/tlc-revision" -config ReleaseWorkflow.cfg ReleaseWorkflow.tla
+          tlc -metadir "$RUNNER_TEMP/tlc-version-only" -config ReleaseWorkflowVersionOnly.cfg ReleaseWorkflow.tla
+          status=0
+          tlc -metadir "$RUNNER_TEMP/tlc-counterexample" -config ReleaseWorkflowVersionOnly.cfg \
+            -inv NoStaleCommit ReleaseWorkflow.tla > "$RUNNER_TEMP/tlc-counterexample.log" || status=$?
+          if [[ "$status" != 12 ]] || ! grep -Fq 'Invariant NoStaleCommit is violated.' "$RUNNER_TEMP/tlc-counterexample.log"; then
+            cat "$RUNNER_TEMP/tlc-counterexample.log"
+            exit 1
+          fi
+          echo "The version-only configuration reproduced the expected stale-request counterexample."
+
+  databases:
+    name: MySQL and PostgreSQL deployment
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: ci-root
+        ports:
+          - 3306/tcp
+        options: >-
+          --health-cmd "mysqladmin ping --host=127.0.0.1 --silent"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: ci-root
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - name: Provision empty databases for both engines
+        env:
+          MYSQL_ID: ${{ job.services.mysql.id }}
+          POSTGRES_ID: ${{ job.services.postgres.id }}
+        run: |
+          docker exec -i -e MYSQL_PWD=ci-root "$MYSQL_ID" mysql --user=root <<'SQL'
+          CREATE DATABASE prompt_ci_source CHARACTER SET utf8mb4;
+          CREATE DATABASE prompt_ci_restore CHARACTER SET utf8mb4;
+          CREATE USER 'prompt_ci'@'%' IDENTIFIED BY 'ci-user';
+          GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX, REFERENCES, ALTER
+              ON prompt_ci_source.* TO 'prompt_ci'@'%';
+          GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, INDEX, REFERENCES
+              ON prompt_ci_restore.* TO 'prompt_ci'@'%';
+          SQL
+          docker exec -i -e PGPASSWORD=ci-root "$POSTGRES_ID" \
+            psql --host=127.0.0.1 --username=postgres --dbname=postgres --set ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE prompt_ci LOGIN PASSWORD 'ci-user';
+          CREATE DATABASE prompt_ci_source OWNER prompt_ci;
+          CREATE DATABASE prompt_ci_restore OWNER prompt_ci;
+          SQL
+      - name: Verify MySQL deployment, upgrade and restore
+        env:
+          PROMPT_CI_DATABASE_SOURCE: mysql+pymysql://prompt_ci:ci-user@127.0.0.1:${{ job.services.mysql.ports['3306'] }}/prompt_ci_source?charset=utf8mb4
+          PROMPT_CI_DATABASE_RESTORE: mysql+pymysql://prompt_ci:ci-user@127.0.0.1:${{ job.services.mysql.ports['3306'] }}/prompt_ci_restore?charset=utf8mb4
+        run: python -m unittest discover -s tests -p database_deployment.py -v
+      - name: Verify PostgreSQL deployment, upgrade and restore
+        env:
+          PROMPT_CI_DATABASE_SOURCE: postgresql+psycopg://prompt_ci:ci-user@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/prompt_ci_source
+          PROMPT_CI_DATABASE_RESTORE: postgresql+psycopg://prompt_ci:ci-user@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/prompt_ci_restore
+        run: python -m unittest discover -s tests -p database_deployment.py -v

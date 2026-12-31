@@ -1,0 +1,28 @@
+name: 功能建议（Feature）
+description: 描述使用场景及期望的改进
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先搜索已有 Issue。安全问题请按仓库根目录 SECURITY.md 中的安全政策私下报告。
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 使用场景与当前障碍
+      description: 谁会使用这项功能，正在完成什么任务，目前卡在哪里？
+    validations:
+      required: true
+  - type: textarea
+    id: expected-behavior
+    attributes:
+      label: 期望行为
+      description: 说明改变后应该发生什么，以及如何判断改进有效。
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 现有做法或补充信息
+      description: 可补充现有做法、兼容性要求或脱敏示例。

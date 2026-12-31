@@ -1,0 +1,24 @@
+{
+  "model": "replace-with-model-id",
+  "parameters": {
+    "output_mode": "json_object"
+  },
+  "messages": [
+    {
+      "role": "system",
+      "content": "Extract the agreed delivery date as a JSON object with one field named result. Preserve the date wording, and return only the JSON object."
+    },
+    {
+      "role": "user",
+      "content": "The delivery is confirmed for Friday."
+    }
+  ],
+  "response_schema": {
+    "type": "object",
+    "properties": {
+      "result": {"type": "string"}
+    },
+    "required": ["result"],
+    "additionalProperties": false
+  }
+}

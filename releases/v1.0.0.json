@@ -1,0 +1,12 @@
+{
+  "version": "v1.0.0",
+  "parent": null,
+  "change": "建立客服工单分类基线。",
+  "system_prompt": "prompts/system-v1.txt",
+  "user_prompt": "prompts/ticket-v1.txt",
+  "schema": "eval/ticket-schema-v1.json",
+  "suite": "eval/tickets-v1.jsonl",
+  "rubric": "eval/rubric-v1.json",
+  "policy": "eval/gate-v1.json",
+  "model": {"name": "offline-demo", "parameters": {"temperature": 0}, "timeout_seconds": 5}
+}

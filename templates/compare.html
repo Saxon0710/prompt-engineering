@@ -1,0 +1,48 @@
+{% extends 'base.html' %}
+{% block title %}门禁对比 · 提示词工作台{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>{{ '首发门禁' if initial else '门禁对比' }}</h1><p>{% if active %}当前启用 <a class="code-text" href="{{ url_for('version_view', version=active) }}">{{ active }}</a>{% else %}任务尚未启用版本。按配置的发布门槛检查首发评测。{% endif %}{% if allow_demo %} · 本次启动允许离线演示发布{% endif %}</p></div>
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+{% if migration and not baseline %}<p class="notice info">请先完成<a href="{{ url_for('version_view', version=migration.baseline_version) }}">迁移基线 {{ migration.baseline_version }}</a>的评测和评分。</p>{% endif %}
+{% if available %}
+<form class="panel padded" method="get" action="{{ url_for('compare_view') }}">
+    {% if request.args.get('task') %}<input type="hidden" name="task" value="{{ task.id }}">{% endif %}
+    {% if initial %}<input type="hidden" name="initial" value="1">{% endif %}
+    <div class="two-columns fields">
+        {% for field, label, selected in [('baseline', '基线评测', baseline), ('candidate', '候选评测', candidate)] %}
+        {% if not initial or field != 'baseline' %}
+        <label>{{ label }}
+            <select name="{{ field }}" required>
+                <option value="">请选择已评分的评测</option>
+                {% for entry in available %}
+                <option value="{{ entry.id }}" {% if selected == entry.id %}selected{% endif %}>{{ entry.version }} · {{ entry.id[:8] }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        {% endif %}
+        {% endfor %}
+    </div>
+    <button class="primary" type="submit">检查门禁</button>
+</form>
+{% else %}
+<section class="panel"><p class="empty">{{ '首发版本完成评分后，可在此检查门禁。' if initial else '基线和候选版完成评分后，可在此对比。' }}</p></section>
+{% endif %}
+{% if result %}
+{% include 'gate_result.html' %}
+{% if result.migration %}<p class="notice info">迁移来源版本 <a href="{{ url_for('version_view', version=result.migration.source_version) }}">{{ result.migration.source_version }}</a>。上表基线和候选使用相同的新配置。</p>{% endif %}
+{% if result.passed %}
+    {% if publish_block %}
+        <p class="notice info" role="status">{{ publish_block }}</p>
+    {% elif can('release') %}
+        <form class="actions form-actions" method="post" action="{{ url_for('publish_view') }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <input type="hidden" name="baseline" value="{{ baseline }}">
+            <input type="hidden" name="candidate" value="{{ candidate }}">
+            <input type="hidden" name="expected_revision" value="{{ active_revision }}">
+            <button class="primary" type="submit">{{ '确认迁移并启用' if result.migration else '启用' }} {{ result.candidate }}</button>
+        </form>
+    {% else %}<p class="notice info">请由发布员或管理员确认启用。</p>
+    {% endif %}
+{% endif %}
+{% endif %}
+{% endblock %}

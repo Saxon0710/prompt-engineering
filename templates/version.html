@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+{% block title %}{{ release.version }} · 提示词工作台{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('index') }}">← 所有版本</a>
+<div class="page-heading actions-heading">
+    <div>
+        <div class="title-line"><h1 class="code-heading">{{ release.version }}</h1>{% if release.version == active %}<span class="pill live">已启用</span>{% endif %}</div>
+        <p>{{ release.change }}</p>
+    </div>
+    {% if can('edit') %}<div class="actions">
+        {% if release.version == active %}<a class="button" href="{{ url_for('migration_view', version=release.version) }}">迁移配置</a>{% endif %}
+        <a class="button" href="{{ url_for('draft_view', version=release.version) }}">从此版本建草稿</a>
+        <form method="post" action="{{ url_for('evaluate_view', version=release.version) }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button class="primary" type="submit">运行评测</button>
+        </form>
+    </div>{% endif %}
+</div>
+{% if release.migration %}
+{% set pair = release.migration %}
+<p class="notice info">
+    {% if release.version == pair.baseline_version %}
+    本版本用新配置重评 <strong>{{ pair.source_version }}</strong> 的提示词。对应的<a href="{{ url_for('version_view', version=pair.candidate_version) }}">迁移候选 {{ pair.candidate_version }}</a>也需要评测和评分。
+    {% else %}
+    从 <strong>{{ pair.source_version }}</strong> 迁移。请同时评测并评分<a href="{{ url_for('version_view', version=pair.baseline_version) }}">迁移基线 {{ pair.baseline_version }}</a>和此候选。
+    {% endif %}
+</p>
+{% endif %}
+<div class="two-columns">
+    <section class="panel padded"><h2>系统提示词</h2><pre>{{ assets.system_prompt }}</pre></section>
+    <section class="panel padded"><h2>用户提示模板</h2><pre>{{ assets.user_prompt }}</pre></section>
+</div>
+<section class="panel padded">
+    <h2>版本配置</h2>
+    <dl class="metadata-list">
+        <div><dt>父版本</dt><dd>{% if release.parent %}<a href="{{ url_for('version_view', version=release.parent) }}">{{ release.parent }}</a>{% else %}—{% endif %}</dd></div>
+        <div><dt>模型</dt><dd class="code-text">{{ release.model.name }}</dd></div>
+        <div><dt>超时</dt><dd>{{ release.model.timeout_seconds }} 秒</dd></div>
+    </dl>
+    <details><summary>模型参数</summary><pre>{{ release.model.parameters | pretty_json }}</pre></details>
+    {% for name, label in [('schema', '输出约束'), ('suite', '固定评测集'), ('rubric', '评分规则'), ('policy', '发布门槛')] %}
+        <details><summary>{{ label }}</summary><pre>{{ assets[name] }}</pre></details>
+    {% endfor %}
+</section>
+<section class="panel" aria-labelledby="runs-heading">
+    <div class="section-heading"><h2 id="runs-heading">本版本的评测</h2></div>
+    {% include 'run_table.html' %}
+</section>
+{% endblock %}

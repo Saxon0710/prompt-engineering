@@ -1,0 +1,39 @@
+{% extends 'base.html' %}
+{% block title %}{{ run_status(entry) }} · 提示词工作台{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('review_queue_view' if team_enabled else 'runs_view') }}">← {{ '独立盲评' if team_enabled else '评测记录' }}</a>
+<div class="page-heading"><h1>{{ '第三人裁决' if entry.reviews | length == 2 else '独立盲评' }}</h1><p>评测编号 {{ entry.id[:8] }}。请依据评分规则为每条样本打分。</p></div>
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="revision" value="{{ entry.revision }}">
+    <section class="panel padded">
+        {% if account %}<p>评分账号 <strong>{{ account.username }}</strong></p>{% else %}<label>评分人标识<input name="reviewer" value="{{ posted.get('reviewer', '') }}" required autocomplete="off"></label>{% endif %}
+        <details><summary>查看评分规则</summary><pre>{{ rubric | pretty_json }}</pre></details>
+    </section>
+    {% for case in cases %}
+    {% set row = loop.index0 %}
+    <fieldset class="panel padded">
+        <legend>{{ case.id }}</legend>
+        <p class="ticket">{{ case.get('input', case.get('ticket')) or '（空输入）' }}</p>
+        <dl class="metadata-list"><div><dt>判定依据</dt><dd>{{ case.basis }}</dd></div><div><dt>格式</dt><dd>{{ '合规' if case.format_ok else case.error }}</dd></div></dl>
+        <div class="{{ 'two-columns' if 'expected' in case else '' }}">
+            {% if 'expected' in case %}<div><h3>{{ {'fields': '预期字段', 'any_of': '可接受答案', 'human': '参考答案'}.get(case.get('match'), '标准答案') }}</h3><pre>{{ case.expected | pretty_json }}</pre></div>{% endif %}
+            <div><h3>模型输出</h3><pre>{{ case.response or '（空响应）' }}</pre></div>
+        </div>
+        <div class="two-columns fields">
+            {% for dimension in rubric.dimensions %}
+            {% set name = 'score-' ~ row ~ '-' ~ loop.index0 %}
+            <label>{{ {'evidence': '依据充分度', 'routing': '分类与处理', 'accuracy': '准确性', 'completeness': '完整性'}.get(dimension, dimension) }}
+                <select name="{{ name }}" required>
+                    <option value="">请选择</option>
+                    {% for value in ['0', '1', '2'] %}<option value="{{ value }}" {% if posted.get(name) == value %}selected{% endif %}>{{ value }} 分</option>{% endfor %}
+                </select>
+            </label>
+            {% endfor %}
+        </div>
+    </fieldset>
+    {% endfor %}
+    <div class="actions form-actions"><button class="primary" type="submit">提交评分</button></div>
+</form>
+{% endblock %}

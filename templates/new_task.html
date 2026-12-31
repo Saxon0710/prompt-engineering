@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}新建任务 · 提示词工作台{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('tasks_view') }}">← 任务列表</a>
+<div class="page-heading"><h1>新建任务</h1><p>创建任务后，可保存首版提示词草稿并配置评测。</p></div>
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <section class="panel padded">
+        <h2>任务信息</h2>
+        <div class="two-columns fields">
+            <label>任务名称<input name="name" value="{{ values.get('name', '') }}" placeholder="例如 会议纪要摘要" maxlength="120" required></label>
+            <label>任务标识<input name="id" value="{{ values.get('id', '') }}" placeholder="例如 meeting-summary" maxlength="48" spellcheck="false" required></label>
+        </div>
+        <label>任务说明<textarea name="description" rows="2" maxlength="300">{{ values.get('description', '') }}</textarea></label>
+    </section>
+    <section class="panel padded">
+        <h2>任务输入</h2>
+        <div class="two-columns fields">
+            <label>输入名称<input name="input_label" value="{{ values.get('input_label', '') }}" placeholder="例如 会议纪要" maxlength="64" required></label>
+            <label>输入变量名<input name="input_variable" value="{{ values.get('input_variable', '') }}" placeholder="例如 meeting_notes" maxlength="48" spellcheck="false" required></label>
+        </div>
+    </section>
+    <div class="actions form-actions"><button type="submit" class="primary">创建任务</button></div>
+</form>
+{% endblock %}

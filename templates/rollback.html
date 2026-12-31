@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block title %}回滚版本 · 提示词工作台{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('history_view') }}">← 发布记录</a>
+<div class="page-heading"><h1>回滚版本</h1>
+    <p>{% if active %}当前启用 <a class="code-text" href="{{ url_for('version_view', version=active) }}">{{ active }}</a>{% else %}任务尚未启用版本。{% endif %}</p>
+</div>
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+{% if targets %}
+<form class="stack" method="post">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="expected_active" value="{{ active }}">
+    <input type="hidden" name="expected_revision" value="{{ active_revision }}">
+    <section class="panel padded">
+        <h2>回滚目标</h2>
+        <label class="fields">历史启用版本
+            <select name="target" required>
+                <option value="">请选择</option>
+                {% for version in targets %}<option value="{{ version }}" {% if version == target %}selected{% endif %}>{{ version }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>回滚原因<textarea name="reason" rows="4" maxlength="500" required>{{ reason }}</textarea></label>
+    </section>
+    <p class="hint">确认后，任务会切换到所选版本。实际模型推理需使用目标版本对应的适配器。</p>
+    <div class="actions form-actions"><button class="primary" type="submit">确认回滚</button></div>
+</form>
+{% else %}<section class="panel"><p class="empty">当前任务还没有可回滚的历史启用版本。</p></section>{% endif %}
+{% endblock %}

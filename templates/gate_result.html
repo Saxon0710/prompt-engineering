@@ -1,0 +1,33 @@
+<section class="panel" aria-labelledby="gate-heading">
+    <div class="section-heading"><h2 id="gate-heading">检查结果</h2><span class="pill {{ 'live' if result.passed else 'blocked' }}">{{ '已通过' if result.passed else '未通过' }}</span></div>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th scope="col">指标</th>{% if result.baseline %}<th scope="col">基线 {{ result.baseline }}</th>{% endif %}<th scope="col">候选 {{ result.candidate }}</th><th scope="col">最低门槛</th></tr></thead>
+            <tbody>
+            {% for key, label in metrics.items() %}
+            <tr>
+                <th scope="row">{{ label }}</th>
+                {% if result.baseline %}<td class="metric">{{ result.baseline_metrics[key] | metric_value(key) }}</td>{% endif %}
+                <td class="metric">{{ result.candidate_metrics[key] | metric_value(key) }}</td>
+                {% set minimum = result.policy['minimum_' ~ key] %}
+                <td class="metric">{{ '未设置' if minimum is none else minimum | metric_value(key) }}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% set critical_minimum = result.get('minimum_critical_human_score') %}
+    {% if critical_minimum is not none %}
+    <p class="padded hint">人工关键样本单条最低分 {{ critical_minimum | metric_value('human_mean') }}</p>
+    {% endif %}
+    {% if result.reasons or result.regressions or result.critical_failures %}
+    <ul class="gate-issues">
+        {% for reason in result.reasons %}<li>{{ reasons.get(reason, reason) }}</li>{% endfor %}
+        {% if result.regressions %}<li>回归样本 {{ result.regressions | join('、') }}</li>{% endif %}
+        {% if result.critical_failures %}<li>失败的关键样本 {{ result.critical_failures | join('、') }}</li>{% endif %}
+        {% for failure in result.get('critical_human_failures', []) %}
+        <li>{{ failure.id }} {% if failure.score is none %}缺少最终评分{% else %}得分 {{ failure.score | metric_value('human_mean') }}{% endif %}</li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+</section>

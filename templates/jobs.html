@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+{% block title %}后台评测 · 提示词工作台{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('runs_view') }}">← 评测记录</a>
+<div class="page-heading"><h1>后台评测</h1><p>打开任务查看进度、结果或失败原因。</p></div>
+<section class="panel" aria-labelledby="jobs-heading">
+    <div class="section-heading"><h2 id="jobs-heading">评测任务</h2><span>{{ pagination.count }} 次</span></div>
+    {% if jobs %}
+    <div class="table-wrap"><table>
+        <thead><tr><th scope="col">任务</th><th scope="col">版本</th><th scope="col">状态</th><th scope="col">进度</th></tr></thead>
+        <tbody>
+        {% for job in jobs %}
+        <tr>
+            <th scope="row"><a class="version-link" href="{{ url_for('job_view', job_id=job.id) }}">{{ job.id[:8] }}</a></th>
+            <td><a class="code-text" href="{{ url_for('version_view', version=job.version) }}">{{ job.version }}</a></td>
+            <td>{{ job_labels[job.status] }}</td>
+            <td class="metric">{% if job.total %}{{ job.completed }} / {{ job.total }}{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table></div>
+    {% include 'page_nav.html' %}
+    {% else %}<p class="empty">还没有后台评测任务。</p>{% endif %}
+</section>
+{% endblock %}

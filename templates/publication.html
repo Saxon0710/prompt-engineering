@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}发布时的门禁 · 提示词工作台{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('history_view') }}">← 发布记录</a>
+<div class="page-heading"><h1>发布时的门禁</h1><p>此报告保存于 <time datetime="{{ record.created_at }}">{{ record.created_at[:19] | replace('T', ' ') }} UTC</time>。</p></div>
+<section class="panel padded">
+    <h2>版本切换</h2>
+    <dl class="metadata-list">
+        <div><dt>原版本</dt><dd>{% if record.previous %}<a href="{{ url_for('version_view', version=record.previous) }}">{{ record.previous }}</a>{% else %}首发{% endif %}</dd></div>
+        <div><dt>启用版本</dt><dd><a href="{{ url_for('version_view', version=record.active) }}">{{ record.active }}</a></dd></div>
+        {% if record.baseline_run_id %}<div><dt>基线评测</dt><dd><a href="{{ url_for('run_view', run_id=record.baseline_run_id) }}">{{ record.baseline_run_id[:8] }}</a></dd></div>{% endif %}
+        <div><dt>候选评测</dt><dd><a href="{{ url_for('run_view', run_id=record.candidate_run_id) }}">{{ record.candidate_run_id[:8] }}</a></dd></div>
+    </dl>
+</section>
+{% if result.candidate_metrics and result.policy %}{% include 'gate_result.html' %}{% else %}<section class="panel padded"><h2>门禁快照</h2><pre>{{ result | pretty_json }}</pre></section>{% endif %}
+{% endblock %}

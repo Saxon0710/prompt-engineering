@@ -1,0 +1,305 @@
+syntax = "proto3";
+
+package promptengineering.v1;
+
+import "google/api/annotations.proto";
+import "google/api/client.proto";
+import "google/api/field_behavior.proto";
+import "google/api/resource.proto";
+import "google/protobuf/timestamp.proto";
+
+option csharp_namespace = "PromptEngineering.V1";
+option go_package = "github.com/Saxon0710/prompt-engineering/api/promptengineering/v1;promptengineeringpb";
+option java_multiple_files = true;
+option java_outer_classname = "PromptEngineeringProto";
+option java_package = "io.github.saxon0710.promptengineering.v1";
+option php_namespace = "PromptEngineering\\V1";
+option ruby_package = "PromptEngineering::V1";
+
+// Read-only access to tasks, frozen prompt versions, and saved evaluation runs.
+service PromptEngineeringService {
+  // Gets a task.
+  rpc GetTask(GetTaskRequest) returns (Task) {
+    option (google.api.http) = {get: "/v1/{name=tasks/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists tasks.
+  rpc ListTasks(ListTasksRequest) returns (ListTasksResponse) {
+    option (google.api.http) = {get: "/v1/tasks"};
+  }
+
+  // Gets a frozen prompt version.
+  rpc GetPromptVersion(GetPromptVersionRequest) returns (PromptVersion) {
+    option (google.api.http) = {get: "/v1/{name=tasks/*/promptVersions/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists the frozen prompt versions belonging to a task.
+  rpc ListPromptVersions(ListPromptVersionsRequest) returns (ListPromptVersionsResponse) {
+    option (google.api.http) = {get: "/v1/{parent=tasks/*}/promptVersions"};
+    option (google.api.method_signature) = "parent";
+  }
+
+  // Gets a saved evaluation run with aggregate metrics.
+  rpc GetEvaluationRun(GetEvaluationRunRequest) returns (EvaluationRun) {
+    option (google.api.http) = {get: "/v1/{name=tasks/*/promptVersions/*/evaluationRuns/*}"};
+    option (google.api.method_signature) = "name";
+  }
+
+  // Lists saved evaluation runs for a prompt version.
+  rpc ListEvaluationRuns(ListEvaluationRunsRequest) returns (ListEvaluationRunsResponse) {
+    option (google.api.http) = {get: "/v1/{parent=tasks/*/promptVersions/*}/evaluationRuns"};
+    option (google.api.method_signature) = "parent";
+  }
+}
+
+// A workspace task with independent versions and release state.
+message Task {
+  option (google.api.resource) = {
+    type: "promptengineering.example.com/Task"
+    pattern: "tasks/{task}"
+    singular: "task"
+    plural: "tasks"
+  };
+
+  // Identifier. The resource name of the task.
+  // Format: tasks/{task}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // User-facing task name.
+  string display_name = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // User-facing task description.
+  string description = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The resource name of the active prompt version. Absent before first release.
+  optional string active_prompt_version = 4 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "promptengineering.example.com/PromptVersion"
+  ];
+
+  // The current release revision, including zero, read with the active version.
+  optional int64 release_revision = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Immutable metadata for a frozen prompt version.
+message PromptVersion {
+  option (google.api.resource) = {
+    type: "promptengineering.example.com/PromptVersion"
+    pattern: "tasks/{task}/promptVersions/{prompt_version}"
+    singular: "promptVersion"
+    plural: "promptVersions"
+  };
+
+  // Identifier. The resource name of the prompt version.
+  // Format: tasks/{task}/promptVersions/{prompt_version}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The original workspace version label, for example v1.1.0.
+  string version_label = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The resource name of the version from which this version was derived.
+  // Absent for a version without a predecessor.
+  optional string base_prompt_version = 3 [
+    (google.api.field_behavior) = OUTPUT_ONLY,
+    (google.api.resource_reference).type = "promptengineering.example.com/PromptVersion"
+  ];
+
+  // The change description saved when the version was frozen.
+  string change_description = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// A saved evaluation report represented by aggregate metrics and scoring state.
+message EvaluationRun {
+  option (google.api.resource) = {
+    type: "promptengineering.example.com/EvaluationRun"
+    pattern: "tasks/{task}/promptVersions/{prompt_version}/evaluationRuns/{evaluation_run}"
+    singular: "evaluationRun"
+    plural: "evaluationRuns"
+  };
+
+  // The blind scoring stage of a saved evaluation.
+  enum ReviewState {
+    // Unspecified review state.
+    REVIEW_STATE_UNSPECIFIED = 0;
+
+    // Waiting for the required independent scores.
+    PENDING_REVIEW = 1;
+
+    // Waiting for a third reviewer to resolve disagreements.
+    PENDING_ADJUDICATION = 2;
+
+    // The report contains final scores.
+    SCORED = 3;
+  }
+
+  // The origin of finalized review scores.
+  enum ScoreSource {
+    // Unspecified score source.
+    SCORE_SOURCE_UNSPECIFIED = 0;
+
+    // Scores submitted by human reviewers.
+    HUMAN = 1;
+
+    // Scores supplied by the offline demo.
+    DEMO = 2;
+  }
+
+  // The execution backend that produced the report.
+  enum BackendType {
+    // Unspecified execution backend.
+    BACKEND_TYPE_UNSPECIFIED = 0;
+
+    // The built-in offline demo.
+    OFFLINE_DEMO = 1;
+
+    // A configured Python adapter.
+    PYTHON_ADAPTER = 2;
+  }
+
+  // Identifier. The resource name of the run.
+  // Format: tasks/{task}/promptVersions/{prompt_version}/evaluationRuns/{evaluation_run}
+  string name = 1 [(google.api.field_behavior) = IDENTIFIER];
+
+  // The recorded creation time of the evaluation report.
+  google.protobuf.Timestamp create_time = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The current blind scoring stage.
+  ReviewState review_state = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The origin of finalized scores. Absent until scoring is complete.
+  optional ScoreSource score_source = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // Report aggregates.
+  EvaluationMetrics metrics = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The evaluation backend, independent of the origin of review scores.
+  BackendType backend_type = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+}
+
+// Request message for GetTask.
+message GetTaskRequest {
+  // Required. The task resource name.
+  // Format: tasks/{task}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "promptengineering.example.com/Task"
+  ];
+}
+
+// Request message for ListTasks.
+message ListTasksRequest {
+  // Optional. Maximum tasks to return. Defaults to 20. Values above 100
+  // are capped at 100. The service may return fewer.
+  int32 page_size = 1 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Token from the previous ListTasks response.
+  string page_token = 2 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Response message for ListTasks.
+message ListTasksResponse {
+  // Tasks ordered by resource name.
+  repeated Task tasks = 1;
+
+  // Token for retrieving the next page. Empty at the end of the collection.
+  string next_page_token = 2;
+}
+
+// Request message for GetPromptVersion.
+message GetPromptVersionRequest {
+  // Required. The prompt version resource name.
+  // Format: tasks/{task}/promptVersions/{prompt_version}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "promptengineering.example.com/PromptVersion"
+  ];
+}
+
+// Request message for ListPromptVersions.
+message ListPromptVersionsRequest {
+  // Required. The task that owns the versions.
+  // Format: tasks/{task}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "promptengineering.example.com/Task"
+  ];
+
+  // Optional. Maximum versions to return. Defaults to 20. Values above 100
+  // are capped at 100. The service may return fewer.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Token from an earlier ListPromptVersions response for this parent.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Response message for ListPromptVersions.
+message ListPromptVersionsResponse {
+  // Versions in descending numeric version order, then ascending resource name.
+  repeated PromptVersion prompt_versions = 1;
+
+  // Token for retrieving the next page. Empty at the end of the collection.
+  string next_page_token = 2;
+}
+
+// Request message for GetEvaluationRun.
+message GetEvaluationRunRequest {
+  // Required. The evaluation run resource name.
+  // Format: tasks/{task}/promptVersions/{prompt_version}/evaluationRuns/{evaluation_run}
+  string name = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "promptengineering.example.com/EvaluationRun"
+  ];
+}
+
+// Request message for ListEvaluationRuns.
+message ListEvaluationRunsRequest {
+  // Required. The prompt version that owns the evaluation runs.
+  // Format: tasks/{task}/promptVersions/{prompt_version}
+  string parent = 1 [
+    (google.api.field_behavior) = REQUIRED,
+    (google.api.resource_reference).type = "promptengineering.example.com/PromptVersion"
+  ];
+
+  // Optional. Maximum runs to return. Defaults to 20. Values above 100
+  // are capped at 100. The service may return fewer.
+  int32 page_size = 2 [(google.api.field_behavior) = OPTIONAL];
+
+  // Optional. Token from an earlier ListEvaluationRuns response for this parent.
+  string page_token = 3 [(google.api.field_behavior) = OPTIONAL];
+}
+
+// Response message for ListEvaluationRuns.
+message ListEvaluationRunsResponse {
+  // Saved runs ordered by create time descending, then resource name descending.
+  repeated EvaluationRun evaluation_runs = 1;
+
+  // Token for retrieving the next page. Empty at the end of the collection.
+  string next_page_token = 2;
+}
+
+// Aggregate evaluation metrics visible to clients with read access.
+message EvaluationMetrics {
+  // The total number of evaluated samples.
+  int32 sample_count = 1 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The number of samples eligible for automatic accuracy, including zero.
+  optional int32 accuracy_sample_count = 2 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The fraction of eligible samples that were correct, from 0 to 1.
+  // Absent if there are no automatically checked samples.
+  optional double accuracy = 3 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The fraction of all samples with valid output, from 0 to 1, including zero.
+  optional double format_compliance = 4 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The mean final review score. Absent before scoring is complete.
+  optional double human_mean = 5 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The number of samples with a final review score. Absent before scoring is complete.
+  optional int32 human_sample_count = 6 [(google.api.field_behavior) = OUTPUT_ONLY];
+
+  // The maximum possible total score per reviewed sample. Absent before scoring is complete.
+  optional int32 human_max_score = 7 [(google.api.field_behavior) = OUTPUT_ONLY];
+}

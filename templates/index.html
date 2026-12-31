@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}提示词版本 · 提示词工作台{% endblock %}
+{% block content %}
+<div class="page-heading actions-heading">
+    <div><h1>{{ task.name }}</h1><p>编辑提示词、创建候选版本，通过评测门禁后启用。</p></div>
+    {% if can('manage') %}<a class="button" href="{{ url_for('export_task_view') }}">导出任务</a>{% endif %}
+</div>
+<section class="active-panel" aria-labelledby="active-heading">
+    {% if active %}
+    {% set current = versions | selectattr('version', 'equalto', active) | first %}
+    <div>
+        <h2 id="active-heading">当前启用版本</h2>
+        <div class="active-version"><a href="{{ url_for('version_view', version=active) }}">{{ active }}</a><span class="pill live">已启用</span></div>
+        <p>{{ current.change }}</p>
+    </div>
+    {% if can('edit') %}<a class="button primary" href="{{ url_for('draft_view', version=active) }}">{{ '打开当前草稿' if has_draft else '从当前版本建草稿' }} <span aria-hidden="true">↗</span></a>{% endif %}
+    {% else %}
+    <div>
+        <h2 id="active-heading">当前启用版本</h2>
+        <p>等待首个版本通过评测和盲评后启用。</p>
+    </div>
+    {% if can('edit') %}<a class="button primary" href="{{ url_for('draft_view') }}">{{ '打开首发草稿' if has_draft else '配置首发版本' }} <span aria-hidden="true">↗</span></a>{% endif %}
+    {% endif %}
+</section>
+<section class="panel" aria-labelledby="versions-heading">
+    <div class="section-heading"><h2 id="versions-heading">版本列表</h2><span>{{ versions | length }} 个版本</span></div>
+    {% if versions %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th scope="col">版本</th><th scope="col">改动说明</th><th scope="col">模型</th><th scope="col">父版本</th></tr></thead>
+            <tbody>
+            {% for release in versions %}
+            <tr>
+                <th scope="row"><a class="version-link" href="{{ url_for('version_view', version=release.version) }}">{{ release.version }}</a></th>
+                <td>{{ release.change }}</td>
+                <td><span class="code-text">{{ release.model.name }}</span></td>
+                <td><span class="code-text muted">{{ release.parent or '—' }}</span></td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}<p class="empty">冻结首发草稿后，版本会显示在这里。</p>{% endif %}
+</section>
+{% endblock %}

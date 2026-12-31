@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}评测进度 · 提示词工作台{% endblock %}
+{% block head %}{% if job.status in ['queued', 'running'] and adapter_available %}<meta http-equiv="refresh" content="2">{% endif %}{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('jobs_view') }}">← 后台评测</a>
+<div class="page-heading"><h1>评测进度</h1><p><a class="code-text" href="{{ url_for('version_view', version=job.version) }}">{{ job.version }}</a> · {{ job.id[:8] }}</p></div>
+<section class="panel padded">
+    <h2>{{ job_labels[job.status] }}</h2>
+    {% if job.total %}
+    <label>已完成 {{ job.completed }} / {{ job.total }} 条样本<progress max="{{ job.total }}" value="{{ job.completed }}"></progress></label>
+    {% elif job.status == 'queued' %}<p class="muted">{{ '评测等待后台执行。' if adapter_available else '请使用该版本对应的适配器启动工作台。' }}</p>
+    {% elif job.status == 'running' %}<p class="muted">正在读取评测集。</p>{% endif %}
+    {% if job.error %}<p class="notice error job-message" role="alert">{{ job.error }}</p>{% endif %}
+    {% if job.status == 'succeeded' %}
+        <p class="job-message"><a class="button primary" href="{{ url_for('run_view', run_id=job.run_id) }}">查看评测报告</a></p>
+    {% elif job.status == 'failed' and can('edit') %}
+        <form class="job-message" method="post" action="{{ url_for('retry_job_view', job_id=job.id) }}">
+            <input type="hidden" name="csrf" value="{{ csrf }}">
+            <button type="submit" class="primary">重试评测</button>
+        </form>
+    {% endif %}
+</section>
+{% endblock %}

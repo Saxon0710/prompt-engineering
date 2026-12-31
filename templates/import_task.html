@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}导入任务 · 提示词工作台{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('tasks_view') }}">← 任务列表</a>
+<div class="page-heading"><h1>导入任务</h1><p>选择由工作台导出的任务 JSON。归档中的任务标识须在当前库中可用。</p></div>
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" enctype="multipart/form-data" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <section class="panel padded"><label>任务归档 JSON<input type="file" name="archive" accept=".json,application/json" required></label></section>
+    <div class="actions form-actions"><button type="submit" class="primary">导入任务</button></div>
+</form>
+{% endblock %}

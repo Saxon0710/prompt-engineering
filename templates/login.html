@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}登录 · 提示词工作台{% endblock %}
+{% block content %}
+<div class="page-heading"><h1>登录工作台</h1><p>使用管理员为你分配的账号。</p></div>
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="panel padded account-form">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <label>账号<input name="username" value="{{ username }}" autocomplete="username" maxlength="48" required></label>
+    <label>密码<input type="password" name="password" autocomplete="current-password" maxlength="256" required></label>
+    <button type="submit" class="primary">登录</button>
+</form>
+{% endblock %}

@@ -1,0 +1,98 @@
+{% extends 'base.html' %}
+{% block title %}{{ '迁移配置' if migration else '编辑草稿' }} · 提示词工作台{% endblock %}
+{% block content %}
+{% if base %}
+<a class="back" href="{{ url_for('version_view', version=base) }}">← {{ base }}</a>
+{% if migration %}
+<div class="page-heading"><h1>迁移配置</h1><p>以 {{ base }} 的原提示词建立迁移基线，与候选共用此处的模型和评测配置。</p></div>
+{% else %}
+<div class="page-heading"><h1>编辑草稿</h1><p>基于 {{ base }}。候选版本沿用基线的输出约束、评测集、评分规则和发布门槛。</p></div>
+{% endif %}
+{% else %}
+<a class="back" href="{{ url_for('index') }}">← 版本列表</a>
+<div class="page-heading"><h1>配置首发版本</h1><p>为 {{ task.name }} 配置提示词、模型和评测规则。</p></div>
+{% endif %}
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+<form method="post" class="stack">
+    <input type="hidden" name="csrf" value="{{ csrf }}">
+    <input type="hidden" name="revision" value="{{ revision }}">
+    <section class="panel padded">
+        <h2>版本信息</h2>
+        <div class="two-columns fields">
+            {% if migration %}<label>迁移基线版本号<input name="baseline_version" value="{{ form.baseline_version }}" maxlength="64" placeholder="例如 v2.0.0"></label>{% endif %}
+            <label>候选版本号<input name="version" value="{{ form.version }}" maxlength="64" placeholder="例如 v1.2.0"></label>
+            <label>改动说明<input name="change" value="{{ form.change }}" placeholder="这次改动要解决什么问题"></label>
+        </div>
+    </section>
+    <section class="panel padded">
+        <h2>{{ '候选提示词' if migration else '提示词' }}</h2>
+        <div class="two-columns fields">
+            <label>系统提示词<textarea class="editor" name="system_prompt" rows="10" spellcheck="false">{{ form.system_prompt }}</textarea></label>
+            <div>
+                <label>用户提示模板<textarea class="editor" name="user_prompt" rows="10" spellcheck="false" aria-describedby="placeholder-help">{{ form.user_prompt }}</textarea></label>
+                <p class="hint" id="placeholder-help">模板必须包含一个 <code>{{ placeholder }}</code>。</p>
+            </div>
+        </div>
+    </section>
+    <section class="panel padded">
+        <h2>模型配置</h2>
+        {% if not base or migration %}<p class="field-help">可先保存草稿。冻结实际模型版本前，请在启动工作台时通过 <code>PROMPT_ADAPTER</code> 配置适配器。</p>{% endif %}
+        <div class="two-columns fields">
+            <label>模型名称<input name="model_name" value="{{ form.model_name }}"></label>
+            <label>超时（秒）<input type="number" step="any" name="timeout" value="{{ form.timeout }}"></label>
+        </div>
+        <label>模型参数（JSON）<textarea class="editor" name="parameters" rows="4" spellcheck="false">{{ form.parameters }}</textarea></label>
+    </section>
+    {% if not base or migration %}
+    <section class="panel padded">
+        <h2>输出与评测</h2>
+        <div class="two-columns fields">
+            <label>输出约束（JSON Schema）<textarea class="editor" name="schema" rows="9" spellcheck="false">{{ form.schema }}</textarea></label>
+            <div>
+                <label>评测集（JSONL）<textarea class="editor" name="suite" rows="9" spellcheck="false" aria-describedby="sample-help">{{ form.suite }}</textarea></label>
+                <p class="hint" id="sample-help">每行一个样本，至少一条需要人工评分。</p>
+                <div class="suite-tools">
+                    <label>JSONL 文件<input type="file" name="suite_file" accept=".jsonl,application/jsonl,application/x-ndjson,text/plain"></label>
+                    <div class="actions">
+                        <button type="submit" name="intent" value="import_suite" formenctype="multipart/form-data" formnovalidate>导入并检查</button>
+                        <button type="submit" name="intent" value="check_suite" formnovalidate>检查评测集</button>
+                        <button type="submit" name="intent" value="example_suite" formnovalidate>填入示例</button>
+                    </div>
+                    {% if suite_feedback %}<p class="hint" role="status">{{ suite_feedback }}</p>{% endif %}
+                </div>
+                <details><summary>查看样本示例</summary><pre>{{ suite_example }}</pre></details>
+                <details><summary>选择校验方式</summary><ul>
+                    <li><code>exact</code> 校验完整答案。</li>
+                    <li><code>fields</code> 校验 <code>expected</code> 对象列出的字段。</li>
+                    <li><code>any_of</code> 匹配 <code>expected</code> 数组中的任一答案。</li>
+                    <li><code>human</code> 仅人工判断内容，要求 <code>human_review: true</code>。全部样本均为此模式时，把 <code>minimum_accuracy</code> 设为 <code>null</code>。</li>
+                </ul></details>
+            </div>
+        </div>
+        <div class="two-columns fields">
+            <label>评分规则（JSON）<textarea class="editor" name="rubric" rows="9" spellcheck="false">{{ form.rubric }}</textarea></label>
+            <div>
+                <label>发布门槛（JSON）<textarea class="editor" name="policy" rows="9" spellcheck="false" aria-describedby="gate-policy-help">{{ form.policy }}</textarea></label>
+                <p class="hint" id="gate-policy-help">可用 <code>minimum_critical_human_score</code> 设置人工关键样本的单条最低分。要求所有关键样本通过时，省略此项会沿用人工均分门槛。</p>
+            </div>
+        </div>
+    </section>
+    {% endif %}
+    <section class="panel padded">
+        <h2>渲染预览</h2>
+        <label>示例{{ task.input_label }}<textarea name="ticket" rows="3">{{ ticket }}</textarea></label>
+        <button type="submit" name="intent" value="preview" formnovalidate>预览提示词</button>
+        {% if preview %}
+        <div class="two-columns preview" aria-label="渲染结果">
+            {% for message in preview %}
+            <div><h3>{{ '系统消息' if message.role == 'system' else '用户消息' }}</h3><pre>{{ message.content }}</pre></div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </section>
+    <div class="actions form-actions">
+        <button type="submit" name="intent" value="save">保存草稿</button>
+        <button class="primary" type="submit" name="intent" value="freeze">{{ '冻结迁移基线和候选' if migration else '冻结为候选版本' }}</button>
+    </div>
+</form>
+{% endblock %}

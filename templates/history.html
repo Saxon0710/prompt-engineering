@@ -1,0 +1,31 @@
+{% extends 'base.html' %}
+{% block title %}发布记录 · 提示词工作台{% endblock %}
+{% block content %}
+<div class="page-heading actions-heading">
+    <div><h1>发布记录</h1><p>{% if active %}当前启用 <a class="code-text" href="{{ url_for('version_view', version=active) }}">{{ active }}</a>{% else %}任务尚未启用版本。{% endif %}</p></div>
+    {% if targets and can('release') %}<a class="button" href="{{ url_for('rollback_view') }}">回滚版本</a>{% endif %}
+</div>
+<section class="panel" aria-labelledby="history-heading">
+    <div class="section-heading"><h2 id="history-heading">版本切换</h2><span>{{ history | length }} 条</span></div>
+    {% if history %}
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th scope="col">操作</th><th scope="col">原版本</th><th scope="col">启用版本</th><th scope="col">时间（UTC）</th><th scope="col">门禁或原因</th></tr></thead>
+            <tbody>
+            {% for item in history %}
+            <tr>
+                <td>{{ '回滚' if item.action == 'rollback' else '发布' }}</td>
+                <td class="code-text">{{ item.previous or '首发' }}</td>
+                <th scope="row"><a class="version-link" href="{{ url_for('version_view', version=item.active) }}">{{ item.active }}</a></th>
+                <td><time datetime="{{ item.created_at }}">{{ item.created_at[:19] | replace('T', ' ') }}</time></td>
+                <td>{% if item.action == 'rollback' %}<p class="history-reason">{{ item.reason }}</p>{% else %}<a href="{{ url_for('publication_view', event_id=item.id) }}">查看门禁 {{ item.candidate_run_id[:8] }}</a>{% endif %}</td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="empty">数据库中还没有版本切换记录。</p>
+    {% endif %}
+</section>
+{% endblock %}

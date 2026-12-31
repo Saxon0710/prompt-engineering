@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% block title %}任务 · 提示词工作台{% endblock %}
+{% block content %}
+<div class="page-heading actions-heading">
+    <div><h1>提示词任务</h1><p>各任务分别管理输入、输出约束、评测与启用版本。</p></div>
+    <div class="actions">
+        {% if can('manage') %}<a class="button" href="{{ url_for('import_task_view') }}">导入任务</a>{% endif %}
+        {% if can('edit') %}<a class="button primary" href="{{ url_for('create_task_view') }}">新建任务</a>{% endif %}
+    </div>
+</div>
+<section class="panel" aria-labelledby="tasks-heading">
+    <div class="section-heading"><h2 id="tasks-heading">任务列表</h2><span>{{ tasks | length }} 个任务</span></div>
+    <div class="table-wrap"><table><thead><tr><th scope="col">任务</th><th scope="col">输入变量</th><th scope="col">启用版本</th></tr></thead>
+    <tbody>
+    {% for item in tasks %}
+    <tr>
+        <th scope="row"><a href="{{ url_for('index', task=item.id) }}">{{ item.name }}</a>{% if item.description %}<p class="hint task-description">{{ item.description }}</p>{% endif %}</th>
+        <td><code>{{ item.input_variable }}</code></td>
+        <td>{% if item.active_version %}<a class="version-link" href="{{ url_for('version_view', task=item.id, version=item.active_version) }}">{{ item.active_version }}</a>{% else %}<span class="pill pending">待首发</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody></table></div>
+</section>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}评测记录 · 提示词工作台{% endblock %}
+{% block content %}
+<div class="page-heading actions-heading">
+    <div><h1>评测记录</h1><p>查看逐条结果、提交独立评分，然后选择基线与候选版做门禁对比。</p></div>
+    <a class="button" href="{{ url_for('jobs_view') }}">后台评测</a>
+</div>
+<section class="panel" aria-labelledby="runs-heading">
+    <div class="section-heading"><h2 id="runs-heading">所有评测</h2><span>{{ pagination.count }} 次</span></div>
+    {% include 'run_table.html' %}
+</section>
+{% endblock %}

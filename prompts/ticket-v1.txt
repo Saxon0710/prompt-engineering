@@ -1,0 +1,4 @@
+任务：为下面的工单选择一个主要类别。
+类别：billing（账单、扣款、退款），technical（功能报错、故障），account（账号、登录、身份验证），other（明确属于其他类型）。
+已确定类别时，status 使用 classified。
+工单正文（JSON 字符串）：{{ticket_text_json}}

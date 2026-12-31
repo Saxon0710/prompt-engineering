@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}操作审计 · 提示词工作台{% endblock %}
+{% block content %}
+<a class="back" href="{{ url_for('accounts_view') }}">← 团队账号</a>
+<div class="page-heading"><h1>操作审计</h1></div>
+<section class="panel" aria-label="审计记录">
+    {% if events %}<div class="table-wrap"><table>
+        <thead><tr><th scope="col">时间（UTC）</th><th scope="col">账号</th><th scope="col">操作</th><th scope="col">任务</th><th scope="col">详细信息</th></tr></thead>
+        <tbody>{% for event in events %}<tr>
+            <td><time datetime="{{ event.created_at }}">{{ event.created_at[:19] | replace('T', ' ') }}</time></td><td>{{ event.actor }}</td>
+            <th scope="row">{{ audit_labels.get(event.action, event.action) }}</th><td>{{ event.task_id or '—' }}</td>
+            <td>{% if event.details %}<details><summary>查看</summary><pre>{{ event.details | pretty_json }}</pre></details>{% else %}—{% endif %}</td>
+        </tr>{% endfor %}</tbody>
+    </table></div>{% include 'page_nav.html' %}{% else %}<p class="empty">还没有审计记录。</p>{% endif %}
+</section>
+{% endblock %}

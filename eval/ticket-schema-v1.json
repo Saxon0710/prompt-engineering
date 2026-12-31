@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "status": {"enum": ["classified", "need_info"]},
+    "category": {"enum": ["billing", "technical", "account", "other", null]}
+  },
+  "required": ["status", "category"],
+  "additionalProperties": false,
+  "oneOf": [
+    {"properties": {"status": {"const": "classified"}, "category": {"type": "string"}}},
+    {"properties": {"status": {"const": "need_info"}, "category": {"type": "null"}}}
+  ]
+}

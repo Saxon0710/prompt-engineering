@@ -1,0 +1,54 @@
+name: 缺陷报告（Bug）
+description: 报告可复现的错误或回归
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请先搜索已有 Issue。安全问题请按仓库根目录 SECURITY.md 中的安全政策私下报告。请使用脱敏日志和合成样本。
+  - type: input
+    id: version
+    attributes:
+      label: 项目版本
+      description: 填写 Git 标签或提交号。
+      placeholder: v0.1.0 或 ad22473
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 运行环境
+      description: 填写操作系统、Python 版本及相关数据库。
+      placeholder: Windows 11、Python 3.13、SQLite
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: 复现步骤
+      description: 请给出最短操作步骤或命令，以及必要的非敏感配置。
+      placeholder: |
+        1. 启动工作台
+        2. 打开任务
+        3. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+      description: 可附上错误文字、退出码或复现频率。
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 相关日志或截图
+      description: 请去掉令牌、密码、数据库连接串、业务原文和个人信息。
